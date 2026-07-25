@@ -1,0 +1,132 @@
+import pygame
+import random
+import sys
+
+# Inisialisasi pygame
+pygame.init()
+
+# Konstanta
+LEBAR_LAYAR = 600
+TINGGI_LAYAR = 400
+UKURAN_BLOK = 20
+FPS = 10
+
+# Warna
+HITAM = (0, 0, 0)
+PUTIH = (255, 255, 255)
+MERAH = (255, 0, 0)
+HIJAU = (0, 255, 0)
+HIJAU_TUA = (0, 200, 0)
+BIRU = (0, 0, 255)
+ABU = (50, 50, 50)
+
+# Setup layar
+layar = pygame.display.set_mode((LEBAR_LAYAR, TINGGI_LAYAR))
+pygame.display.set_caption('🐍 Game Cacing - Snake Game')
+clock = pygame.time.Clock()
+font = pygame.font.Font(None, 35)
+font_besar = pygame.font.Font(None, 50)
+
+class Cacing:
+    def __init__(self):
+        self.reset()
+    
+    def reset(self):
+        self.x = LEBAR_LAYAR // 2
+        self.y = TINGGI_LAYAR // 2
+        self.dx = UKURAN_BLOK
+        self.dy = 0
+        self.tubuh = [(self.x, self.y)]
+        self.panjang = 1
+    
+    def gerak(self):
+        self.x += self.dx
+        self.y += self.dy
+        self.tubuh.append((self.x, self.y))
+        
+        if len(self.tubuh) > self.panjang:
+            del self.tubuh[0]
+    
+    def gambar(self):
+        for i, (x, y) in enumerate(self.tubuh):
+            if i == len(self.tubuh) - 1:  # Kepala
+                pygame.draw.rect(layar, HIJAU, (x, y, UKURAN_BLOK, UKURAN_BLOK))
+                pygame.draw.rect(layar, HIJAU_TUA, (x, y, UKURAN_BLOK, UKURAN_BLOK), 2)
+                # Mata
+                pygame.draw.circle(layar, HITAM, (x + 5, y + 5), 3)
+                pygame.draw.circle(layar, HITAM, (x + 15, y + 5), 3)
+            else:  # Badan
+                pygame.draw.rect(layar, HIJAU_TUA, (x, y, UKURAN_BLOK, UKURAN_BLOK))
+                pygame.draw.rect(layar, HIJAU, (x + 2, y + 2, UKURAN_BLOK - 4, UKURAN_BLOK - 4))
+    
+    def cek_tabrakan_dinding(self):
+        return (self.x < 0 or self.x >= LEBAR_LAYAR or 
+                self.y < 0 or self.y >= TINGGI_LAYAR)
+    
+    def cek_tabrakan_diri(self):
+        return (self.x, self.y) in self.tubuh[:-1]
+    
+    def tumbuh(self):
+        self.panjang += 1
+
+class Makanan:
+    def __init__(self):
+        self.spawn()
+    
+    def spawn(self):
+        self.x = random.randrange(0, LEBAR_LAYAR, UKURAN_BLOK)
+        self.y = random.randrange(0, TINGGI_LAYAR, UKURAN_BLOK)
+    
+    def gambar(self):
+        # Gambar apel
+        pygame.draw.circle(layar, MERAH, 
+                          (self.x + UKURAN_BLOK // 2, self.y + UKURAN_BLOK // 2), 
+                          UKURAN_BLOK // 2)
+        # Tangkai
+        pygame.draw.rect(layar, HIJAU_TUA, 
+                        (self.x + UKURAN_BLOK // 2 - 2, self.y - 3, 4, 6))
+
+def tampilkan_skor(skor):
+    teks = font.render(f'Skor: {skor}', True, PUTIH)
+    layar.blit(teks, (10, 10))
+
+def tampilkan_pesan(pesan, warna, posisi_y):
+    teks = font_besar.render(pesan, True, warna)
+    rect = teks.get_rect(center=(LEBAR_LAYAR // 2, posisi_y))
+    layar.blit(teks, rect)
+
+def layar_awal():
+    layar.fill(HITAM)
+    tampilkan_pesan("🐍 GAME CACING 🐍", HIJAU, TINGGI_LAYAR // 3)
+    tampilkan_pesan("Tekan SPASI untuk Mulai", PUTIH, TINGGI_LAYAR // 2)
+    tampilkan_pesan("Gunakan Arrow Keys", ABU, TINGGI_LAYAR // 2 + 50)
+    pygame.display.flip()
+    
+    menunggu = True
+    while menunggu:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_SPACE:
+                    menunggu = False
+
+def game_over(skor):
+    layar.fill(HITAM)
+    tampilkan_pesan("GAME OVER!", MERAH, TINGGI_LAYAR // 3)
+    tampilkan_pesan(f"Skor Akhir: {skor}", PUTIH, TINGGI_LAYAR // 2)
+    tampilkan_pesan("SPASI = Main Lagi | ESC = Keluar", ABU, TINGGI_LAYAR // 2 + 50)
+    pygame.display.flip()
+    
+    menunggu = True
+    while menunggu:
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                return False
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_SPACE:
+                    return True
+                if event.key == pygame.K_ESCAPE:
+                    return False
+    
